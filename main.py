@@ -25,7 +25,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.select import Select
 from selenium.webdriver.support.ui import WebDriverWait
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 
 import mail
@@ -141,13 +141,20 @@ def import_race_data(target_date: date):
         day_number = None
         date_ = target_date.strftime("%Y%m%d")
         if 5 <= int(date_[4:6]) <= 10:
-            start = date(int(date_[:4]), 5, 1)
-            end = date(int(date_[:4]), 10, 31)
+            period_start = date(int(date_[:4]), 5, 1)
+            period_end = date(int(date_[:4]), 10, 31)
+        elif int(date_[4:6]) >= 11:
+            period_start = date(int(date_[:4]), 11, 1)
+            period_end = date(int(date_[:4]) + 1, 4, 30)
         else:
-            start = date(int(date_[:4]) - 1, 11, 1)
-            end = date(int(date_[:4]), 4, 30)
+            period_start = date(int(date_[:4]) - 1, 11, 1)
+            period_end = date(int(date_[:4]), 4, 30)
         period_progress_rate = round(
-            ((date(int(date_[:4]), int(date_[4:6]), int(date_[6:8])) - start).days / (end - start).days) * 100,
+            (
+                (date(int(date_[:4]), int(date_[4:6]), int(date_[6:8])) - period_start).days
+                / (period_end - period_start).days
+            )
+            * 100,
             2,
         )
         for line in f:
@@ -1051,9 +1058,7 @@ def import_scraping_data(target_date: date):
         for row in csv.reader(f):
             race_id = int(row[0])
             boat_number = int(row[1])
-            racer = Session.scalars(
-                select(Racer).where(Racer.race_id == race_id, Racer.boat_number == boat_number)
-            ).one_or_none()
+            racer = Session.get(Racer, (race_id, boat_number))
             if racer is not None:
                 racer.racer_number = int(row[2])
                 racer.racer_class = row[3]
@@ -1142,6 +1147,10 @@ def import_scraping_data(target_date: date):
             race = Session.get(Race, race_id)
             deadline_odds_list = sorted([float(x) for x in row if x and x != "0.0"])
             sum_deadline_odds_inverse = sum(1.0 / deadline_odds for deadline_odds in deadline_odds_list)
+            tickets = {
+                (ticket.first, ticket.second, ticket.third): ticket
+                for ticket in Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
+            }
             for index in range(120):
                 is_win = (
                     1
@@ -1150,18 +1159,15 @@ def import_scraping_data(target_date: date):
                     and race.third == TRIFECTA_LIST[index][2]
                     else 0
                 )
-                deadline_odds = float(row[index]) if row[index] and row[index] != "0.0" else None
-                deadline_odds_market_share = (
-                    (1.0 / deadline_odds) / sum_deadline_odds_inverse if deadline_odds is not None else None
-                )
-                ticket = Session.scalars(
-                    select(Ticket).where(
-                        Ticket.race_id == race_id,
-                        Ticket.first == TRIFECTA_LIST[index][0],
-                        Ticket.second == TRIFECTA_LIST[index][1],
-                        Ticket.third == TRIFECTA_LIST[index][2],
-                    )
-                ).one_or_none()
+                deadline_odds = None
+                deadline_odds_market_share = None
+                if row[index]:
+                    deadline_odds = float(row[index])
+                    if deadline_odds == 0.0:
+                        deadline_odds_market_share = 0.0
+                    else:
+                        deadline_odds_market_share = (1.0 / deadline_odds) / sum_deadline_odds_inverse
+                ticket = tickets.get((TRIFECTA_LIST[index][0], TRIFECTA_LIST[index][1], TRIFECTA_LIST[index][2]))
                 if ticket is not None:
                     ticket.is_win = is_win
                     ticket.deadline_odds = deadline_odds
@@ -1189,11 +1195,11 @@ def calculate_deadline_odds_expected_values(race_id: int):
         select(Ticket).where(
             Ticket.race_id == race_id,
             Ticket.delta.is_not(None),
-            Ticket.deadline_odds.is_not(None),
+            Ticket.deadline_odds > 0.0,
             Ticket.deadline_odds_market_share.is_not(None),
         )
     ).all()
-    if ticket_list:
+    if len(ticket_list) == 120:
         sum_exp_score = sum(ticket.deadline_odds_market_share * math.exp(ticket.delta) for ticket in ticket_list)
         for ticket in ticket_list:
             ticket.deadline_odds_probability = (
@@ -2565,18 +2571,23 @@ def bet(race_id: int):
                 Ticket.before_deadline_odds.is_not(None),
             )
         ).all()
-
-        if len(ticket_list) == 120:
-            before_deadline_odds_list = [ticket.before_deadline_odds for ticket in ticket_list]
-            sum_before_deadline_odds_inverse = sum(
-                1.0 / before_deadline_odds for before_deadline_odds in before_deadline_odds_list
-            )
-            sum_exp_score = 0.0
-            for ticket in ticket_list:
+        before_deadline_odds_list = [
+            ticket.before_deadline_odds for ticket in ticket_list if ticket.before_deadline_odds > 0.0
+        ]
+        sum_before_deadline_odds_inverse = sum(
+            1.0 / before_deadline_odds for before_deadline_odds in before_deadline_odds_list
+        )
+        for ticket in ticket_list:
+            if ticket.before_deadline_odds == 0.0:
+                ticket.before_deadline_odds_market_share = 0.0
+            else:
                 ticket.before_deadline_odds_market_share = (
                     1.0 / ticket.before_deadline_odds
                 ) / sum_before_deadline_odds_inverse
-                sum_exp_score += ticket.before_deadline_odds_market_share * math.exp(ticket.delta)
+        if len(before_deadline_odds_list) == 120:
+            sum_exp_score = sum(
+                ticket.before_deadline_odds_market_share * math.exp(ticket.delta) for ticket in ticket_list
+            )
             for ticket in ticket_list:
                 ticket.before_deadline_odds_probability = (
                     ticket.before_deadline_odds_market_share * math.exp(ticket.delta)
@@ -2595,24 +2606,10 @@ def bet(race_id: int):
             select(Ticket)
             .where(
                 Ticket.race_id == race_id,
-                tuple_(Ticket.first, Ticket.second).in_(
-                    [
-                        (2, 1),
-                        (2, 3),
-                        (2, 4),
-                        (3, 1),
-                        (3, 2),
-                        (4, 3),
-                        (4, 5),
-                        (4, 6),
-                        (5, 1),
-                        (5, 2),
-                    ]
-                ),
+                Ticket.first != 1,
                 Ticket.before_deadline_odds >= 100.0,
-                Ticket.before_deadline_odds < 400.0,
-                Ticket.before_deadline_odds_expected_value >= 1.15,
-                Ticket.before_deadline_odds_expected_value < 1.40,
+                Ticket.before_deadline_odds < 300.0,
+                Ticket.before_deadline_odds_expected_value >= 1.50,
             )
             .order_by(Ticket.first.asc(), Ticket.second.asc(), Ticket.third.asc())
         ).all()

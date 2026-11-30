@@ -4,7 +4,7 @@ import os
 import statistics
 from datetime import datetime
 
-from sqlalchemy import and_, or_, select, tuple_
+from sqlalchemy import select
 from tqdm import tqdm
 
 from database import Session
@@ -24,7 +24,7 @@ def main():
         return
 
     with open(
-        os.path.join(os.getcwd(), "temp", f"simulation_{args.start_date}_{args.end_date}.tsv"),
+        os.path.join(os.getcwd(), "temp", f"simulation_{args.start_date}-{args.end_date}.tsv"),
         "w",
         newline="",
         encoding="utf-8",
@@ -66,24 +66,10 @@ def main():
             ticket_list = Session.scalars(
                 select(Ticket).where(
                     Ticket.race_id == race.id,
-                    tuple_(Ticket.first, Ticket.second).in_(
-                        [
-                            (2, 1),
-                            (2, 3),
-                            (2, 4),
-                            (3, 1),
-                            (3, 2),
-                            (4, 3),
-                            (4, 5),
-                            (4, 6),
-                            (5, 1),
-                            (5, 2),
-                        ]
-                    ),
+                    Ticket.first != 1,
                     Ticket.deadline_odds >= 100.0,
-                    Ticket.deadline_odds < 400.0,
-                    Ticket.deadline_odds_expected_value >= 1.15,
-                    Ticket.deadline_odds_expected_value < 1.40,
+                    Ticket.deadline_odds < 300.0,
+                    Ticket.deadline_odds_expected_value >= 1.50,
                 )
             ).all()
             if ticket_list:

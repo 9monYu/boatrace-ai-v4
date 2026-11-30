@@ -150,7 +150,7 @@ TRIFECTA_LIST = [
     (6, 5, 4),
 ]
 
-SEED_COUNT = 3
+SEED_COUNT = 1
 
 PARAMETERS = {
     "objective": "multiclass",
@@ -159,13 +159,13 @@ PARAMETERS = {
     "learning_rate": 0.05,  # 0.1
     "max_depth": 4,  # -1
     "num_leaves": 15,  # 31
-    "min_data_in_leaf": 3000,  # 20
+    "min_data_in_leaf": 20000,  # 20
     "min_gain_to_split": 0.0,  # 0.0
     "lambda_l1": 0,  # 0
     "lambda_l2": 10000,  # 0
-    "feature_fraction": 0.8,  # 1.0
-    "bagging_fraction": 0.8,  # 1.0
-    "bagging_freq": 1,  # 0
+    "feature_fraction": 1.0,  # 1.0
+    "bagging_fraction": 1.0,  # 1.0
+    "bagging_freq": 0,  # 0
     "verbosity": -1,
 }
 

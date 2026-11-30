@@ -23,7 +23,7 @@ def main():
 
     for year in args.years:
         for dataset, (start, end) in {
-            "train": ((year - 5) * 10000 + 101, (year - 1) * 10000 + 1231),
+            "train": ((year - 6) * 10000 + 101, (year - 1) * 10000 + 1231),
             "eval": ((year) * 10000 + 101, (year) * 10000 + 1231),
         }.items():
             with open(
@@ -107,7 +107,7 @@ def main():
                             .select_from(Ticket)
                             .where(
                                 Ticket.race_id == race.id,
-                                Ticket.deadline_odds.is_not(None),
+                                Ticket.deadline_odds > 0.0,
                                 Ticket.deadline_odds_market_share.is_not(None),
                             )
                         )

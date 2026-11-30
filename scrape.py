@@ -700,7 +700,7 @@ def main():
             writer = csv.writer(f)
             writer.writerow(odds_list)
 
-        time.sleep(5)
+        time.sleep(1)
 
 
 if __name__ == "__main__":

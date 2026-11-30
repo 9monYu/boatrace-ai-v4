@@ -29,13 +29,7 @@ def main():
                 deltas_list.append(deltas)
 
             for race_index, race_id in tqdm(enumerate(eval_df.index), total=len(eval_df), desc=f"{year} {'score':<7}"):
-                ticket_list = Session.scalars(
-                    select(Ticket).where(
-                        Ticket.race_id == race_id,
-                        Ticket.deadline_odds.is_not(None),
-                        Ticket.deadline_odds_market_share.is_not(None),
-                    )
-                ).all()
+                ticket_list = Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
 
                 ticket_by_trifecta = {(ticket.first, ticket.second, ticket.third): ticket for ticket in ticket_list}
 

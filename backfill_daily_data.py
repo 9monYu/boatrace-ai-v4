@@ -106,6 +106,9 @@ def import_official_data(target_date: int):
         if 5 <= month <= 10:
             start = date(year, 5, 1)
             end = date(year, 10, 31)
+        elif month >= 11:
+            start = date(year, 11, 1)
+            end = date(year + 1, 4, 30)
         else:
             start = date(year - 1, 11, 1)
             end = date(year, 4, 30)
@@ -280,6 +283,11 @@ def import_official_data(target_date: int):
 
 
 def scrape(target_date: int):
+    for prefix in ("race", "racer", "deadline_odds"):
+        file_path = os.path.join(os.getcwd(), "temp", f"{prefix}_{target_date}.csv")
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
     race_list = Session.scalars(
         select(Race)
         .where(
@@ -988,9 +996,7 @@ def import_scraping_data(target_date: int):
             if race_id not in race_id_list:
                 race_id_list.append(race_id)
             boat_number = int(row[1])
-            racer = Session.scalars(
-                select(Racer).where(Racer.race_id == race_id, Racer.boat_number == boat_number)
-            ).one_or_none()
+            racer = Session.get(Racer, (race_id, boat_number))
             if racer is not None:
                 racer.racer_number = int(row[2])
                 racer.racer_class = row[3]
@@ -1288,6 +1294,10 @@ def import_scraping_data(target_date: int):
             race = Session.get(Race, race_id)
             deadline_odds_list = sorted([float(x) for x in row if x and x != "0.0"])
             sum_deadline_odds_inverse = sum(1.0 / deadline_odds for deadline_odds in deadline_odds_list)
+            tickets = {
+                (ticket.first, ticket.second, ticket.third): ticket
+                for ticket in Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
+            }
             for index in range(120):
                 is_win = (
                     1
@@ -1296,18 +1306,15 @@ def import_scraping_data(target_date: int):
                     and race.third == TRIFECTA_LIST[index][2]
                     else 0
                 )
-                deadline_odds = float(row[index]) if row[index] and row[index] != "0.0" else None
-                deadline_odds_market_share = (
-                    (1.0 / deadline_odds) / sum_deadline_odds_inverse if deadline_odds is not None else None
-                )
-                ticket = Session.scalars(
-                    select(Ticket).where(
-                        Ticket.race_id == race_id,
-                        Ticket.first == TRIFECTA_LIST[index][0],
-                        Ticket.second == TRIFECTA_LIST[index][1],
-                        Ticket.third == TRIFECTA_LIST[index][2],
-                    )
-                ).one_or_none()
+                deadline_odds = None
+                deadline_odds_market_share = None
+                if row[index]:
+                    deadline_odds = float(row[index])
+                    if deadline_odds == 0.0:
+                        deadline_odds_market_share = 0.0
+                    else:
+                        deadline_odds_market_share = (1.0 / deadline_odds) / sum_deadline_odds_inverse
+                ticket = tickets.get((TRIFECTA_LIST[index][0], TRIFECTA_LIST[index][1], TRIFECTA_LIST[index][2]))
                 if ticket is not None:
                     ticket.is_win = is_win
                     ticket.deadline_odds = deadline_odds
@@ -1521,7 +1528,7 @@ def predict(target_date: int):
                     .select_from(Ticket)
                     .where(
                         Ticket.race_id == race.id,
-                        Ticket.deadline_odds.is_not(None),
+                        Ticket.deadline_odds > 0.0,
                         Ticket.deadline_odds_market_share.is_not(None),
                     )
                 )
@@ -2056,13 +2063,7 @@ def predict(target_date: int):
             deltas_list.append(deltas)
 
         for race_index, race_id in enumerate(predict_df.index):
-            ticket_list = Session.scalars(
-                select(Ticket).where(
-                    Ticket.race_id == race_id,
-                    Ticket.deadline_odds.is_not(None),
-                    Ticket.deadline_odds_market_share.is_not(None),
-                )
-            ).all()
+            ticket_list = Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
 
             ticket_by_trifecta = {(ticket.first, ticket.second, ticket.third): ticket for ticket in ticket_list}
 

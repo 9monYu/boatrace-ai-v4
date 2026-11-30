@@ -25,13 +25,7 @@ def main():
 
             train_market_share_list = []
             for race_id in x_train.index:
-                ticket_list = Session.scalars(
-                    select(Ticket).where(
-                        Ticket.race_id == race_id,
-                        Ticket.deadline_odds.is_not(None),
-                        Ticket.deadline_odds_market_share.is_not(None),
-                    )
-                ).all()
+                ticket_list = Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
                 ticket_by_trifecta = {(ticket.first, ticket.second, ticket.third): ticket for ticket in ticket_list}
                 train_market_share_list.append(
                     [ticket_by_trifecta[trifecta].deadline_odds_market_share for trifecta in TRIFECTA_LIST]
@@ -53,7 +47,7 @@ def main():
                 model = lightgbm.train(
                     params=params,
                     train_set=train_set,
-                    num_boost_round=3000,
+                    num_boost_round=5000,
                 )
 
                 model.save_model(os.path.join(os.getcwd(), "models", f"{year}_{seed + 1:02d}.txt"))

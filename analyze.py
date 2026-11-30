@@ -46,8 +46,8 @@ def main():
         ).all()
 
     for trifecta in [
-        "2345-9-9",
         "9-9-9",
+        "23456-9-9",
         # "1-9-9",
         # "2-9-9",
         # "3-9-9",
@@ -60,12 +60,15 @@ def main():
         second = [1, 2, 3, 4, 5, 6] if second == "9" else [int(x) for x in second]
         third = [1, 2, 3, 4, 5, 6] if third == "9" else [int(x) for x in third]
         for odds in [
-            (1.0, 50.0),
-            (50.0, 100.0),
-            (100.0, 200.0),
-            (200.0, 400.0),
             (1.0, 100.0),
+            (1.0, 200.0),
+            (1.0, 300.0),
+            (1.0, 400.0),
+            (100.0, 200.0),
+            (100.0, 300.0),
             (100.0, 400.0),
+            (200.0, 300.0),
+            (200.0, 400.0),
         ]:
             with open(
                 os.path.join(os.getcwd(), "temp", f"analysis_{trifecta}_{int(odds[0])}-{int(odds[1])}.tsv"),
@@ -74,7 +77,7 @@ def main():
                 encoding="utf-8",
             ) as f:
                 writer = csv.writer(f, delimiter="\t")
-                for ev in tqdm(range(75, 200, 5), desc=f"{trifecta} {odds[0]:>5.1f}-{odds[1]:>5.1f}"):
+                for ev in tqdm(range(100, 201, 5), desc=f"{trifecta} {odds[0]:>5.1f}-{odds[1]:>5.1f}"):
                     row = []
                     for year in args.years:
                         bet_race = 0
@@ -94,7 +97,6 @@ def main():
                                 Ticket.deadline_odds >= odds[0],
                                 Ticket.deadline_odds < odds[1],
                                 Ticket.deadline_odds_expected_value >= ev / 100,
-                                Ticket.deadline_odds_expected_value < (ev + 5) / 100,
                             )
                         ).all()
 

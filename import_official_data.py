@@ -22,6 +22,9 @@ def main():
                 if 5 <= int(date_[4:6]) <= 10:
                     period_start = date(int(date_[:4]), 5, 1)
                     period_end = date(int(date_[:4]), 10, 31)
+                elif int(date_[4:6]) >= 11:
+                    period_start = date(int(date_[:4]), 11, 1)
+                    period_end = date(int(date_[:4]) + 1, 4, 30)
                 else:
                     period_start = date(int(date_[:4]) - 1, 11, 1)
                     period_end = date(int(date_[:4]), 4, 30)

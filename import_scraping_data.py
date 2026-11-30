@@ -382,10 +382,14 @@ def main():
                             and race.third == TRIFECTA_LIST[index][2]
                             else 0
                         )
-                        deadline_odds = float(row[index]) if row[index] and row[index] != "0.0" else None
-                        deadline_odds_market_share = (
-                            (1.0 / deadline_odds) / sum_deadline_odds_inverse if deadline_odds is not None else None
-                        )
+                        deadline_odds = None
+                        deadline_odds_market_share = None
+                        if row[index]:
+                            deadline_odds = float(row[index])
+                            if deadline_odds == 0.0:
+                                deadline_odds_market_share = 0.0
+                            else:
+                                deadline_odds_market_share = (1.0 / deadline_odds) / sum_deadline_odds_inverse
                         ticket = tickets.get(
                             (TRIFECTA_LIST[index][0], TRIFECTA_LIST[index][1], TRIFECTA_LIST[index][2])
                         )
