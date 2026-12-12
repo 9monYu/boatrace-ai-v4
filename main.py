@@ -5,7 +5,6 @@ import os
 import platform
 import re
 import shutil
-import statistics
 import threading
 import time as time_module
 from datetime import date, datetime, time, timedelta, timezone
@@ -43,7 +42,6 @@ from constants import (
     GRADE_LIST,
     RACER_CLASS_LIST,
     REQUEST_HEADERS,
-    SEED_COUNT,
     TRIFECTA_LIST,
     USER_AGENT,
     WEATHER_LIST,
@@ -2459,17 +2457,12 @@ def predict(race_id: int):
             if os.path.isfile(csv_path):
                 predict_df = pandas.read_csv(csv_path, index_col=0)
 
-                deltas_list = []
-                for seed in range(SEED_COUNT):
-                    model = lightgbm.Booster(
-                        model_file=os.path.join(os.getcwd(), "models", f"{race.date // 10000}_{seed + 1:02d}.txt")
-                    )
-                    [deltas] = model.predict(predict_df, raw_score=True)
-                    deltas_list.append(deltas)
-                    del model
+                model = lightgbm.Booster(model_file=os.path.join(os.getcwd(), "models", f"{race.date // 10000}.txt"))
+                [deltas] = model.predict(predict_df, raw_score=True)
+                del model
 
                 for trifecta_index, trifecta in enumerate(TRIFECTA_LIST):
-                    delta = statistics.mean(deltas[trifecta_index] for deltas in deltas_list)
+                    delta = deltas[trifecta_index]
                     ticket = Session.scalars(
                         select(Ticket).where(
                             Ticket.race_id == race_id,

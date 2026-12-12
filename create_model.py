@@ -7,7 +7,7 @@ import pandas
 from sqlalchemy import select
 from tqdm import tqdm
 
-from constants import CATEGORICAL_FEATURE_LIST, PARAMETERS, SEED_COUNT, TRIFECTA_LIST
+from constants import CATEGORICAL_FEATURE_LIST, PARAMETERS, TRIFECTA_LIST
 from database import Session
 from models import Ticket
 
@@ -38,19 +38,13 @@ def main():
                 init_score=numpy.log(numpy.array(train_market_share_list, dtype=numpy.float32)),
             )
 
-            for seed in tqdm(range(SEED_COUNT), desc=f"{year}"):
-                params = PARAMETERS.copy()
-                params["seed"] = seed
-                params["feature_fraction_seed"] = seed
-                params["bagging_seed"] = seed
+            model = lightgbm.train(
+                params=PARAMETERS,
+                train_set=train_set,
+                num_boost_round=5000,
+            )
 
-                model = lightgbm.train(
-                    params=params,
-                    train_set=train_set,
-                    num_boost_round=5000,
-                )
-
-                model.save_model(os.path.join(os.getcwd(), "models", f"{year}_{seed + 1:02d}.txt"))
+            model.save_model(os.path.join(os.getcwd(), "models", f"{year}.txt"))
 
 
 if __name__ == "__main__":

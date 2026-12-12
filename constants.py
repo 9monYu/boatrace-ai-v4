@@ -150,8 +150,6 @@ TRIFECTA_LIST = [
     (6, 5, 4),
 ]
 
-SEED_COUNT = 1
-
 PARAMETERS = {
     "objective": "multiclass",
     "num_class": 120,

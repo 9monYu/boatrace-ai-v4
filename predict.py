@@ -1,14 +1,13 @@
 import argparse
 import math
 import os
-import statistics
 
 import lightgbm
 import pandas
 from sqlalchemy import select
 from tqdm import tqdm
 
-from constants import SEED_COUNT, TRIFECTA_LIST
+from constants import TRIFECTA_LIST
 from database import Session
 from models import Ticket
 
@@ -22,11 +21,8 @@ def main():
         if os.path.exists(os.path.join(os.getcwd(), "dataset", f"{year}_eval.csv")):
             eval_df = pandas.read_csv(os.path.join(os.getcwd(), "dataset", f"{year}_eval.csv"), index_col=0)
 
-            deltas_list = []
-            for seed in tqdm(range(SEED_COUNT), desc=f"{year} {'predict':<7}"):
-                model = lightgbm.Booster(model_file=os.path.join(os.getcwd(), "models", f"{year}_{seed + 1:02d}.txt"))
-                deltas = model.predict(eval_df, raw_score=True)
-                deltas_list.append(deltas)
+            model = lightgbm.Booster(model_file=os.path.join(os.getcwd(), "models", f"{year}.txt"))
+            deltas = model.predict(eval_df, raw_score=True)
 
             for race_index, race_id in tqdm(enumerate(eval_df.index), total=len(eval_df), desc=f"{year} {'score':<7}"):
                 ticket_list = Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
@@ -36,7 +32,7 @@ def main():
                 sum_exp_score = 0.0
                 for trifecta_index, trifecta in enumerate(TRIFECTA_LIST):
                     ticket = ticket_by_trifecta[trifecta]
-                    ticket.delta = statistics.mean(deltas[race_index][trifecta_index] for deltas in deltas_list)
+                    ticket.delta = deltas[race_index][trifecta_index]
                     sum_exp_score += ticket.deadline_odds_market_share * math.exp(ticket.delta)
                     # sum_exp_score += math.exp(math.log(ticket.deadline_odds_market_share) + ticket.delta)
 

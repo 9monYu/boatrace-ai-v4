@@ -134,27 +134,27 @@ python calculate_racer_stats.py
 ### 1. データセット出力
 
 ```zsh
-python output_dataset.py 2023 2024 2025 2026
+python output_dataset.py 2024 2025 2026
 ```
 
 ### 2. モデル作成
 
 ```zsh
-python create_model.py 2023 2024 2025 2026
+python create_model.py 2024 2025 2026
 ```
 
 ### 3. 予測
 
 ```zsh
-python predict.py 2023 2024 2025 2026
+python predict.py 2024 2025 2026
 ```
 
 ### 4. 分析・シミュレーション
 
 ```zsh
-python analyze.py 2023 2024 2025 2026
+python analyze.py 2024 2025 2026
 
-python simulate.py 20230101 20261231
+python simulate.py 20240101 20261231
 ```
 
 ## ⚙️ 運用

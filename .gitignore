@@ -212,8 +212,6 @@ __marimo__/
 !/database/.gitkeep
 /dataset/*
 !/dataset/.gitkeep
-/local/*
-!/local/.gitkeep
 /logs/*
 !/logs/.gitkeep
 /models/*
@@ -226,5 +224,10 @@ __marimo__/
 !/screenshots/.gitkeep
 /temp/*
 !/temp/.gitkeep
+
+memo.md
+
+hoge*.py
+hoge*.sh
 
 .DS_Store

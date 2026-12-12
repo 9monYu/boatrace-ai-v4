@@ -4,7 +4,6 @@ import math
 import os
 import platform
 import re
-import statistics
 import time
 from datetime import date, datetime, timedelta
 
@@ -27,7 +26,6 @@ from constants import (
     GRADE_LIST,
     RACER_CLASS_LIST,
     REQUEST_HEADERS,
-    SEED_COUNT,
     TRIFECTA_LIST,
     USER_AGENT,
     WEATHER_LIST,
@@ -2054,13 +2052,8 @@ def predict(target_date: int):
     if os.path.exists(os.path.join(os.getcwd(), "temp", f"predict_{target_date}.csv")):
         predict_df = pandas.read_csv(os.path.join(os.getcwd(), "temp", f"predict_{target_date}.csv"), index_col=0)
 
-        deltas_list = []
-        for seed in range(SEED_COUNT):
-            model = lightgbm.Booster(
-                model_file=os.path.join(os.getcwd(), "models", f"{target_date // 10000}_{seed + 1:02d}.txt")
-            )
-            deltas = model.predict(predict_df, raw_score=True)
-            deltas_list.append(deltas)
+        model = lightgbm.Booster(model_file=os.path.join(os.getcwd(), "models", f"{target_date // 10000}.txt"))
+        deltas = model.predict(predict_df, raw_score=True)
 
         for race_index, race_id in enumerate(predict_df.index):
             ticket_list = Session.scalars(select(Ticket).where(Ticket.race_id == race_id)).all()
@@ -2070,7 +2063,7 @@ def predict(target_date: int):
             sum_exp_score = 0.0
             for trifecta_index, trifecta in enumerate(TRIFECTA_LIST):
                 ticket = ticket_by_trifecta[trifecta]
-                ticket.delta = statistics.mean(deltas[race_index][trifecta_index] for deltas in deltas_list)
+                ticket.delta = deltas[race_index][trifecta_index]
                 sum_exp_score += ticket.deadline_odds_market_share * math.exp(ticket.delta)
                 # sum_exp_score += math.exp(math.log(ticket.deadline_odds_market_share) + ticket.delta)
 
