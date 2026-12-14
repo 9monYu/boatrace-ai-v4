@@ -23,6 +23,37 @@ def main():
     except ValueError:
         return
 
+    race_list = Session.scalars(
+        select(Race)
+        .where(
+            Race.is_cancel == 0,
+            Race.date >= args.start_date,
+            Race.date <= args.end_date,
+            Race.grade.is_not(None),
+            Race.venue.is_not(None),
+            Race.day_number.is_not(None),
+            Race.is_last_day.is_not(None),
+            Race.race_number.is_not(None),
+            Race.has_stabilizer.is_not(None),
+            Race.before_info_temperature.is_not(None),
+            Race.before_info_weather.is_not(None),
+            Race.before_info_wind_speed.is_not(None),
+            Race.before_info_wind_direction.is_not(None),
+            Race.before_info_water_temperature.is_not(None),
+            Race.before_info_wave_height.is_not(None),
+        )
+        .order_by(Race.date.asc(), Race.deadline.asc())
+    ).all()
+
+    bet_race = 0
+    hit_race = 0
+    bet_money = 0
+    hit_money = 0
+    peak = 0
+    max_dd = 0
+    bet_odds_list = []
+    hit_odds_list = []
+
     with open(
         os.path.join(os.getcwd(), "temp", f"simulation_{args.start_date}-{args.end_date}.tsv"),
         "w",
@@ -30,35 +61,7 @@ def main():
         encoding="utf-8",
     ) as f:
         writer = csv.writer(f, delimiter="\t")
-        race_list = Session.scalars(
-            select(Race)
-            .where(
-                Race.is_cancel == 0,
-                Race.date >= args.start_date,
-                Race.date <= args.end_date,
-                Race.grade.is_not(None),
-                Race.venue.is_not(None),
-                Race.day_number.is_not(None),
-                Race.is_last_day.is_not(None),
-                Race.race_number.is_not(None),
-                Race.has_stabilizer.is_not(None),
-                Race.before_info_temperature.is_not(None),
-                Race.before_info_weather.is_not(None),
-                Race.before_info_wind_speed.is_not(None),
-                Race.before_info_wind_direction.is_not(None),
-                Race.before_info_water_temperature.is_not(None),
-                Race.before_info_wave_height.is_not(None),
-            )
-            .order_by(Race.date.asc(), Race.deadline.asc())
-        ).all()
-        bet_race = 0
-        hit_race = 0
-        bet_money = 0
-        hit_money = 0
-        peak = 0
-        max_dd = 0
-        bet_odds_list = []
-        hit_odds_list = []
+
         progress_bar = tqdm(race_list)
         for index, race in enumerate(progress_bar):
             if index % 100 == 0:
@@ -98,32 +101,32 @@ def main():
                 if hit_money - bet_money - peak < max_dd:
                     max_dd = hit_money - bet_money - peak
 
-        hit_rate = round((hit_race / bet_race) * 100, 1) if bet_race > 0 else 0.0
-        roi = round((hit_money / bet_money) * 100, 1) if bet_money > 0 else 0.0
+    hit_rate = round((hit_race / bet_race) * 100, 1) if bet_race > 0 else 0.0
+    roi = round((hit_money / bet_money) * 100, 1) if bet_money > 0 else 0.0
 
-        print("\n[stats]")
-        print(f"bet race : {bet_race:,}")
-        print(f"hit race : {hit_race:,}")
-        print(f"hit rate : {hit_rate}%")
-        print(f"bet money: {bet_money:,}")
-        print(f"hit money: {hit_money:,}")
-        print(f"result   : {hit_money - bet_money:+,}")
-        print(f"roi      : {roi}%")
-        print(f"max dd   : {-max_dd:,}")
+    print("\n[stats]")
+    print(f"bet race : {bet_race:,}")
+    print(f"hit race : {hit_race:,}")
+    print(f"hit rate : {hit_rate}%")
+    print(f"bet money: {bet_money:,}")
+    print(f"hit money: {hit_money:,}")
+    print(f"result   : {hit_money - bet_money:+,}")
+    print(f"roi      : {roi}%")
+    print(f"max dd   : {-max_dd:,}")
 
-        if bet_odds_list:
-            print("\n[bet odds]")
-            print(f"mean     : {round(statistics.mean(bet_odds_list), 1):,}")
-            print(f"median   : {round(statistics.median(bet_odds_list), 1):,}")
-            print(f"maximum  : {round(max(bet_odds_list), 1):,}")
-            print(f"minimum  : {round(min(bet_odds_list), 1):,}")
+    if bet_odds_list:
+        print("\n[bet odds]")
+        print(f"mean     : {round(statistics.mean(bet_odds_list), 1):,}")
+        print(f"median   : {round(statistics.median(bet_odds_list), 1):,}")
+        print(f"maximum  : {round(max(bet_odds_list), 1):,}")
+        print(f"minimum  : {round(min(bet_odds_list), 1):,}")
 
-        if hit_odds_list:
-            print("\n[hit odds]")
-            print(f"mean     : {round(statistics.mean(hit_odds_list), 1):,}")
-            print(f"median   : {round(statistics.median(hit_odds_list), 1):,}")
-            print(f"maximum  : {round(max(hit_odds_list), 1):,}")
-            print(f"minimum  : {round(min(hit_odds_list), 1):,}")
+    if hit_odds_list:
+        print("\n[hit odds]")
+        print(f"mean     : {round(statistics.mean(hit_odds_list), 1):,}")
+        print(f"median   : {round(statistics.median(hit_odds_list), 1):,}")
+        print(f"maximum  : {round(max(hit_odds_list), 1):,}")
+        print(f"minimum  : {round(min(hit_odds_list), 1):,}")
 
 
 if __name__ == "__main__":
