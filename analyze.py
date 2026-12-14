@@ -31,7 +31,7 @@ def race_conditions(year):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("years", type=int, nargs="+")
+    parser.add_argument("-y", "--years", type=int, nargs="+", required=True)
     args = parser.parse_args()
 
     race_list_by_year: dict[int, list[Race]] = {}

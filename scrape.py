@@ -15,8 +15,8 @@ from models import Race
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("start_date", type=int)
-    parser.add_argument("end_date", type=int)
+    parser.add_argument("-s", "--start-date", type=int, required=True)
+    parser.add_argument("-e", "--end-date", type=int, required=True)
     args = parser.parse_args()
 
     try:

@@ -106,7 +106,7 @@ alembic upgrade head
 [BOAT RACE ダウンロード・他](https://www.boatrace.jp/owpc/pc/extra/data/download.html)
 
 ```zsh
-python download_official_data.py 201701 202612
+python download_official_data.py -s 201701 -e 202612
 
 python decompress.py
 
@@ -116,7 +116,7 @@ python import_official_data.py
 ### 4. スクレイピングデータ
 
 ```zsh
-python scrape.py 20180101 20261231
+python scrape.py -s 20180101 -e 20261231
 
 python import_scraping_data.py
 ```
@@ -134,27 +134,27 @@ python calculate_racer_stats.py
 ### 1. データセット出力
 
 ```zsh
-python output_dataset.py 2024 2025 2026
+python output_dataset.py -y 2024 2025 2026
 ```
 
 ### 2. モデル作成
 
 ```zsh
-python create_model.py 2024 2025 2026
+python create_model.py -y 2024 2025 2026
 ```
 
 ### 3. 予測
 
 ```zsh
-python predict.py 2024 2025 2026
+python predict.py -y 2024 2025 2026
 ```
 
 ### 4. 分析・シミュレーション
 
 ```zsh
-python analyze.py 2024 2025 2026
+python analyze.py -y 2024 2025 2026
 
-python simulate.py 20240101 20261231
+python simulate.py -s 20240101 -e 20261231
 ```
 
 ## ⚙️ 運用

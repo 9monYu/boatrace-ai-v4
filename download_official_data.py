@@ -64,8 +64,8 @@ def download(url, download_directory, start, end):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("start_ym", type=int)
-    parser.add_argument("end_ym", type=int)
+    parser.add_argument("-s", "--start-ym", type=int, required=True)
+    parser.add_argument("-e", "--end-ym", type=int, required=True)
     args = parser.parse_args()
 
     download(

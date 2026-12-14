@@ -14,7 +14,7 @@ from models import Ticket
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("years", type=int, nargs="+")
+    parser.add_argument("-y", "--years", type=int, nargs="+", required=True)
     args = parser.parse_args()
 
     for year in args.years:
