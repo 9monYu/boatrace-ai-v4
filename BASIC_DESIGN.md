@@ -29,6 +29,26 @@ init_score = log(market_share)
 
 LightGBM の `raw_score` を `delta` とする。
 
+## ⚙️ パラメータ
+
+| パラメータ          |        設定値 |
+| ------------------- | ------------: |
+| `objective`         |    multiclass |
+| `num_class`         |           120 |
+| `metric`            | multi_logloss |
+| `learning_rate`     |          0.05 |
+| `max_depth`         |             4 |
+| `num_leaves`        |            15 |
+| `min_data_in_leaf`  |        20,000 |
+| `min_gain_to_split` |           0.0 |
+| `lambda_l1`         |             0 |
+| `lambda_l2`         |        10,000 |
+| `feature_fraction`  |           1.0 |
+| `bagging_fraction`  |           1.0 |
+| `bagging_freq`      |             0 |
+| `verbosity`         |            -1 |
+| `num_boost_round`   |         5,000 |
+
 ## 📊 確率・期待値
 
 ```text
